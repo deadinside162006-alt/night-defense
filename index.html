@@ -39,7 +39,7 @@ let audio=null,groanTimer=1; const PREP_SECONDS=20; let preparing=true,prepLeft=
 
 let vkReady=false, platformPaused=false; const bridge=window.vkBridge;
 let defeatAdActive=false;
-function externalPause(){return defeatAdActive||platformPaused||document.hidden||!document.hasFocus()}
+function externalPause(){return defeatAdActive||platformPaused||document.hidden}
 function syncGameplay(){}
 function syncExternal(){if(externalPause()){cancelAnimationFrame(frameId);if(audio&&audio.state==='running')audio.suspend().catch(()=>{});}else{if(audio&&(soundOn||musicOn))audio.resume().catch(()=>{});if(!paused&&!over){last=performance.now();scheduleLoop()}}syncGameplay()}
 function unlockAudio(){if(externalPause())return;if(!soundOn&&!musicOn)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch(e){}}
@@ -357,15 +357,15 @@ function startMusic(){
  }
  phrase();musicTimer=setInterval(phrase,8000);
 }
-function firstMusicGesture(){if(menuMusic)startMusic()}
+function firstMusicGesture(){if(!document.hidden&&!defeatAdActive&&platformPaused){platformPaused=false;syncExternal()}if(menuMusic)startMusic()}
 document.addEventListener('pointerdown',firstMusicGesture,true);
 document.addEventListener('keydown',firstMusicGesture,true);
 startMusic();
 
 draw();ui();
 document.addEventListener('visibilitychange',syncExternal);
-window.addEventListener('blur',syncExternal);window.addEventListener('focus',syncExternal);
-for(const event of ['pointerdown','click','keydown'])document.addEventListener(event,e=>{if(externalPause()){e.preventDefault();e.stopImmediatePropagation()}},true);
-if(bridge){bridge.subscribe(({detail})=>{if(detail?.type==='VKWebAppViewHide'){platformPaused=true;syncExternal()}else if(detail?.type==='VKWebAppViewRestore'){platformPaused=false;syncExternal()}});bridge.send('VKWebAppInit').then(()=>{vkReady=true;syncExternal()}).catch(e=>console.warn('VK Bridge:',e));}
+window.addEventListener('focus',syncExternal);
+for(const event of ['pointerdown','click','keydown'])document.addEventListener(event,e=>{if(defeatAdActive||document.hidden){e.preventDefault();e.stopImmediatePropagation()}},true);
+if(bridge&&typeof bridge.send==='function'&&typeof bridge.subscribe==='function'){bridge.subscribe(({detail})=>{if(detail?.type==='VKWebAppViewHide'){platformPaused=true;syncExternal()}else if(detail?.type==='VKWebAppViewRestore'){platformPaused=false;syncExternal()}});bridge.send('VKWebAppInit').then(()=>{vkReady=true;syncExternal()}).catch(e=>console.warn('VK Bridge:',e));}
 })();
 </script></body></html>
